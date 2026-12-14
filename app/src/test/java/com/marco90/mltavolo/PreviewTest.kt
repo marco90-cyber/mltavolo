@@ -174,7 +174,7 @@ class PreviewTest {
         pass(700)
         val t = a.game!!.table
         var steps = 0
-        while (!(t.game.deck.isEmpty() && t.game.turn == 0)) {
+        while (!(t.game.sees(0, 2) && t.game.turn == 0)) {
             pass(120)
             Thread.sleep(3)
             for (x in 60 until t.width step 90) {

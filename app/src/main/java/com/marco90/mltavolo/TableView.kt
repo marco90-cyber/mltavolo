@@ -402,7 +402,7 @@ class TableView(
             } else {
                 val s = seat(p)
                 val off = i - (hand.size - 1) / 2f
-                // a mazzo finito le carte del compagno si scoprono, più grandi per leggerle
+                // all'ultima carta quella del compagno si scopre, più grande per leggerla
                 val open = g.sees(0, p)
                 val to = if (s == 2 && open) {
                     val ow = w * 0.14f
