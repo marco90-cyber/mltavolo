@@ -51,15 +51,14 @@ class CoreTest {
     }
 
 
-    /** A 4, solo all'ultima carta si vede quella del compagno (e il computer non sbircia le altre). */
+    /** A 4, finito il mazzo, si vedono le tre carte del compagno (e il computer non sbircia le altre). */
     @Test
-    fun compagnoVisibileAllUltimaCarta() {
+    fun compagnoVisibileAMazzoFinito() {
         val r = kotlin.random.Random(1)
         val g = Briscola(Mode.BRISCOLA4).also { it.deal(0, r) }
         org.junit.Assert.assertFalse(g.sees(0, 2))
         while (g.deck.isNotEmpty()) g.play(g.legal().first())
-        org.junit.Assert.assertFalse("con tre carte ancora no", g.sees(0, 2))
-        while (g.hands.any { it.size > 1 } || g.table.isNotEmpty()) g.play(g.legal().first())
+        org.junit.Assert.assertEquals(3, g.hands[2].size)
         org.junit.Assert.assertTrue(g.sees(0, 2))
         org.junit.Assert.assertFalse(g.sees(0, 1))
         val d = g.determinize(g.turn, r)

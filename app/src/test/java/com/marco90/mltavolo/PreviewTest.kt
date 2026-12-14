@@ -177,8 +177,8 @@ class PreviewTest {
         while (true) {
             pass(120)
             Thread.sleep(3)
-            // si ferma prima di toccare: il compagno deve avere ancora la sua ultima carta
-            if (t.game.sees(0, 2) && t.game.hands[2].size == 1) break
+            // si ferma appena il mazzo è finito
+            if (t.game.sees(0, 2)) break
             for (x in 60 until t.width step 90) {
                 val e = MotionEvent.obtain(0, 0, MotionEvent.ACTION_UP, x.toFloat(), t.height * 0.94f, 0)
                 t.dispatchTouchEvent(e)
@@ -186,7 +186,7 @@ class PreviewTest {
             }
             assertTrue("bloccata", ++steps < 4000)
         }
-        pass(900)
+        pass(1500)
         sheet(listOf(shot(a.content())), "compagno")
         a.game!!.stop()
     }

@@ -78,10 +78,10 @@ class Briscola(mode: Mode) : Game(mode) {
     val points = IntArray(2)
     var lastWinner = -1
     override val openCard get() = trumpCard
-    /** A 4, all'ultima carta, i compagni se le mostrano. */
+    /** A 4, finito il mazzo, i compagni si mostrano le ultime tre carte. */
     override fun sees(viewer: Int, player: Int) =
         viewer == player ||
-            (mode.players == 4 && deck.isEmpty() && hands.all { it.size <= 1 } && viewer % 2 == player % 2)
+            (mode.players == 4 && deck.isEmpty() && viewer % 2 == player % 2)
 
     fun deal(first: Int, r: Random) {
         deck = (0 until 40).shuffled(r).toMutableList()
