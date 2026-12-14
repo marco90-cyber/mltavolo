@@ -174,9 +174,11 @@ class PreviewTest {
         pass(700)
         val t = a.game!!.table
         var steps = 0
-        while (!(t.game.sees(0, 2) && t.game.turn == 0)) {
+        while (true) {
             pass(120)
             Thread.sleep(3)
+            // si ferma prima di toccare: il compagno deve avere ancora la sua ultima carta
+            if (t.game.sees(0, 2) && t.game.hands[2].size == 1) break
             for (x in 60 until t.width step 90) {
                 val e = MotionEvent.obtain(0, 0, MotionEvent.ACTION_UP, x.toFloat(), t.height * 0.94f, 0)
                 t.dispatchTouchEvent(e)
