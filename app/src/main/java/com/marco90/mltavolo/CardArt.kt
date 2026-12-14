@@ -18,9 +18,10 @@ class CardArt(private val context: Context) {
 
     private fun image(c: Int): Bitmap? {
         val name = "mazzi/${DECKS[deck].lowercase()}/${SUITS[suitOf(c)]}_${valueOf(c)}.png"
-        return cache.getOrPut(name) {
-            try { context.assets.open(name).use { BitmapFactory.decodeStream(it) } } catch (e: java.io.IOException) { null }
+        if (name !in cache) { // si ricorda anche che un'immagine non c'è
+            cache[name] = try { context.assets.open(name).use { BitmapFactory.decodeStream(it) } } catch (e: java.io.IOException) { null }
         }
+        return cache[name]
     }
 
     private fun paper() = intArrayOf(0xFFFFFDF6.toInt(), 0xFFF7EBD2.toInt(), 0xFFFFF4C9.toInt(), 0xFFF4F4EE.toInt())[deck]
@@ -82,7 +83,65 @@ class CardArt(private val context: Context) {
             cv.drawText(v.toString(), x, y, p)
             cv.restore()
         }
-        if (v >= 8) figure(cv, s, v, r) else pips(cv, s, v, r)
+        val treviso = deck == 3
+        when {
+            v >= 8 && treviso -> doubleFigure(cv, s, v, r)
+            v >= 8 -> figure(cv, s, v, r)
+            treviso && v > 1 && s >= 2 -> woven(cv, s, v, r)
+            else -> pips(cv, s, v, r)
+        }
+    }
+
+    /** Figure speculari, come nelle carte trevisane. */
+    private fun doubleFigure(cv: Canvas, s: Int, v: Int, r: RectF) {
+        for (half in 0..1) {
+            cv.save()
+            if (half == 1) cv.rotate(180f, r.centerX(), r.centerY())
+            cv.clipRect(r.left, r.top, r.right, r.centerY())
+            cv.translate(0f, r.top + r.height() * 0.035f)
+            cv.scale(0.82f, 0.56f, r.centerX(), 0f)
+            cv.translate(0f, -r.top)
+            figure(cv, s, v, r)
+            cv.restore()
+        }
+        cv.drawLine(r.left + r.width() * 0.08f, r.centerY(), r.right - r.width() * 0.08f, r.centerY(), line(0xFF222222.toInt(), r.width() * 0.015f))
+    }
+
+    /** Spade curve intrecciate e bastoni lunghi incrociati. */
+    private fun woven(cv: Canvas, s: Int, v: Int, r: RectF) {
+        val w = r.width()
+        val h = r.height()
+        val top = r.top + h * 0.19f
+        val bottom = r.top + h * 0.81f
+        val pairs = v / 2
+        val shapes = mutableListOf<Path>()
+        for (i in 0 until pairs) {
+            val off = (i - (pairs - 1) / 2f) * w * 0.12f
+            for (side in floatArrayOf(-1f, 1f)) shapes.add(Path().apply {
+                if (s == 2) {
+                    moveTo(r.centerX() + side * w * 0.06f, top + i * h * 0.02f)
+                    quadTo(r.centerX() + side * (w * 0.46f - i * w * 0.11f), r.centerY(), r.centerX() + side * w * 0.06f, bottom - i * h * 0.02f)
+                } else {
+                    moveTo(r.centerX() + off + side * w * 0.2f, top)
+                    lineTo(r.centerX() + off - side * w * 0.2f, bottom)
+                }
+            })
+        }
+        if (v % 2 == 1) shapes.add(Path().apply { moveTo(r.centerX(), top - h * 0.03f); lineTo(r.centerX(), bottom + h * 0.03f) })
+        val color = if (s == 2) 0xFF5B8FC4.toInt() else 0xFFB03A2E.toInt()
+        val thick = if (s == 2) w * 0.05f else w * 0.075f
+        val ends = PathMeasure()
+        val point = FloatArray(2)
+        for (shape in shapes) {
+            cv.drawPath(shape, line(0xFF222222.toInt(), thick + w * 0.02f))
+            cv.drawPath(shape, line(color, thick))
+            ends.setPath(shape, false)
+            for (d in floatArrayOf(0.08f, 0.92f)) {
+                if (s == 2 && d < 0.5f) continue
+                ends.getPosTan(ends.length * d, point, null)
+                cv.drawCircle(point[0], point[1], thick * 0.6f, fill(0xFFE8B11C.toInt()))
+            }
+        }
     }
 
     private fun pips(cv: Canvas, s: Int, v: Int, r: RectF) {

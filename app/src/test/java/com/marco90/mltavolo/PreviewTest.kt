@@ -1,6 +1,13 @@
 package com.marco90.mltavolo
 
+import android.app.AlertDialog
 import android.graphics.Bitmap
+import android.os.Looper
+import android.view.MotionEvent
+import org.junit.Assert.assertTrue
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowDialog
+import java.time.Duration
 import android.graphics.Canvas
 import android.graphics.RectF
 import android.view.View
@@ -46,7 +53,10 @@ class PreviewTest {
         val sheet = Bitmap.createBitmap(w * 4, h, Bitmap.Config.ARGB_8888)
         val cv = Canvas(sheet)
         Mode.values().forEachIndexed { i, mode ->
-            val t = TableView(context, mode, Ai.EASY, CardArt(context), {}, {})
+            val art = CardArt(context)
+            art.deck = i
+            val t = TableView(context, mode, Ai.EASY, art, {}, {})
+            t.animations = false
             t.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
             t.layout(0, 0, w, h)
             cv.save()
@@ -57,4 +67,38 @@ class PreviewTest {
         }
         save(sheet, "tavoli")
     }
+
+    /** Gioca da solo con le animazioni accese: ogni modalità deve arrivare a fine mano. */
+    @Test
+    fun partite() {
+        val context = RuntimeEnvironment.getApplication()
+        val w = 1080
+        val h = 2200
+        val frame = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        for (mode in Mode.values()) {
+            ShadowDialog.reset()
+            val t = TableView(context, mode, Ai.EASY, CardArt(context), {}, {})
+            t.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            t.layout(0, 0, w, h)
+            var steps = 0
+            while (ShadowDialog.getLatestDialog()?.let { it is AlertDialog && it.isShowing && title(it) != "Cosa prendi?" } != true) {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(120))
+                Thread.sleep(3)
+                val open = ShadowDialog.getLatestDialog() as? AlertDialog
+                if (open != null && open.isShowing && title(open) == "Cosa prendi?") {
+                    shadowOf(open).clickOnItem(0)
+                } else for (y in listOf(h * 0.93f, h * 0.78f)) for (x in 40 until w step 90) {
+                    val e = MotionEvent.obtain(0, 0, MotionEvent.ACTION_UP, x.toFloat(), y, 0)
+                    t.dispatchTouchEvent(e)
+                    e.recycle()
+                }
+                if (steps % 7 == 0) t.draw(Canvas(frame))
+                if (steps == 4) save(frame, "volo_${mode.name}")
+                assertTrue("$mode bloccata", ++steps < 4000)
+            }
+            t.stop()
+        }
+    }
+
+    private fun title(d: AlertDialog) = shadowOf(d).title?.toString()
 }
