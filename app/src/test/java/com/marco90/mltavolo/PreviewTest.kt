@@ -1,5 +1,6 @@
 package com.marco90.mltavolo
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Bitmap
 import android.os.Looper
@@ -13,6 +14,7 @@ import android.graphics.RectF
 import android.view.View
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -72,12 +74,15 @@ class PreviewTest {
     @Test
     fun partite() {
         val context = RuntimeEnvironment.getApplication()
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val w = 1080
         val h = 2200
         val frame = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         for (mode in Mode.values()) {
             ShadowDialog.reset()
             val t = TableView(context, mode, Ai.EASY, CardArt(context), {}, {})
+            activity.setContentView(t) // senza finestra i postDelayed non partono
+            shadowOf(Looper.getMainLooper()).idle()
             t.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
             t.layout(0, 0, w, h)
             var steps = 0
