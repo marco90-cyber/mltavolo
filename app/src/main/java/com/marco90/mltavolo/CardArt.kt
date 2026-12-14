@@ -57,8 +57,15 @@ class CardArt(private val context: Context) {
 
     fun draw(cv: Canvas, c: Int, r: RectF) {
         val img = image(c)
-        base(cv, r, paper())
-        if (img != null) { cv.drawBitmap(img, null, r, p); return }
+        base(cv, r, if (img != null) 0xFFFFFFFF.toInt() else paper())
+        if (img != null) { // intera dentro la carta, senza deformarla
+            val k = minOf(r.width() / img.width, r.height() / img.height) * 0.97f
+            val dw = img.width * k / 2
+            val dh = img.height * k / 2
+            p.isFilterBitmap = true
+            cv.drawBitmap(img, null, RectF(r.centerX() - dw, r.centerY() - dh, r.centerX() + dw, r.centerY() + dh), p)
+            return
+        }
         val w = r.width()
         val m = w * 0.06f
         cv.drawRoundRect(RectF(r.left + m, r.top + m, r.right - m, r.bottom - m), m, m, line(frame(), w * 0.018f))
