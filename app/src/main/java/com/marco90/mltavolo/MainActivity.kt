@@ -70,7 +70,7 @@ class MainActivity : Activity() {
             })
             addView(CardPreview(this@MainActivity, art), LinearLayout.LayoutParams(-1, dp(130)).apply { topMargin = dp(14) })
             addView(button("Statistiche") { stats() })
-            addView(label("Carte napoletane: scansione di Florixc,\nWikimedia Commons (pubblico dominio)", 11f, 0xFFB8D4C4.toInt()))
+            addView(label("Carte napoletane e piacentine: scansioni di Florixc,\nWikimedia Commons (pubblico dominio)", 11f, 0xFFB8D4C4.toInt()))
         }
     }
 
