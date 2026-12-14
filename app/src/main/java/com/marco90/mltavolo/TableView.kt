@@ -223,8 +223,7 @@ class TableView(
             rows.forEachIndexed { row, cards ->
                 val gap = hw * 0.08f
                 val total = cards.size * hw + (cards.size - 1) * gap
-                val y = h - (rows.size - row) * (hh * (if (rows.size > 1) 0.72f else 1f)) - h * 0.02f -
-                    (if (rows.size > 1) hh * 0.28f else 0f)
+                val y = h - (rows.size - row) * hh * 1.03f - h * 0.015f
                 cards.forEachIndexed { i, c ->
                     val x = (w - total) / 2 + i * (hw + gap)
                     val r = RectF(x, y, x + hw, y + hh)
