@@ -47,14 +47,14 @@ class PreviewTest {
     }
 
     private val main get() = shadowOf(Looper.getMainLooper())
-    private fun wait(ms: Long) = main.idleFor(Duration.ofMillis(ms))
+    private fun pass(ms: Long) = main.idleFor(Duration.ofMillis(ms))
 
     private fun prefs() = RuntimeEnvironment.getApplication().getSharedPreferences("mltavolo", 0)
 
     private fun app(theme: Int = 0, motion: Motion = Motion.OFF): MainActivity {
         prefs().edit().putInt("theme", theme).putInt("motion", motion.ordinal).commit()
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        wait(100)
+        pass(100)
         return activity
     }
 
@@ -66,7 +66,7 @@ class PreviewTest {
     private fun MainActivity.tap(description: String) {
         val v = all(content()).last { it.contentDescription?.toString() == description }
         v.performClick()
-        wait(600)
+        pass(600)
     }
 
     private fun shot(v: View): Bitmap {
@@ -94,15 +94,15 @@ class PreviewTest {
             val shots = mutableListOf(shot(a.content()))
             a.tap("Briscola")
             shots += shot(a.content())
-            a.onBackPressed(); wait(300)
+            a.onBackPressed(); pass(300)
             a.tap("Mazzi"); shots += shot(a.content())
-            a.onBackPressed(); wait(300)
+            a.onBackPressed(); pass(300)
             a.tap("Dorsi"); shots += shot(a.content())
-            a.onBackPressed(); wait(300)
+            a.onBackPressed(); pass(300)
             a.tap("Statistiche"); shots += shot(a.content())
-            a.onBackPressed(); wait(300)
+            a.onBackPressed(); pass(300)
             a.tap("Impostazioni"); shots += shot(a.content())
-            a.onBackPressed(); wait(300)
+            a.onBackPressed(); pass(300)
             a.tap("Info"); shots += shot(a.content())
             sheet(shots, "menu_$suffix")
         }
@@ -115,7 +115,7 @@ class PreviewTest {
                 prefs().edit().putInt("deck", i).putInt("back", i).commit()
                 val a = app(theme)
                 a.play(mode)
-                wait(4000)
+                pass(4000)
                 shot(a.content()).also { a.game!!.stop() }
             }
             sheet(shots, "tavoli_$suffix")
@@ -130,7 +130,7 @@ class PreviewTest {
         val frame = Bitmap.createBitmap(t.width, t.height, Bitmap.Config.ARGB_8888)
         var steps = 0
         while (game.overlay != Overlay.END) {
-            wait(120)
+            pass(120)
             Thread.sleep(3)
             if (game.overlay == Overlay.CHOOSE) {
                 all(game).first { it is android.widget.LinearLayout && it.isClickable && it.contentDescription != null }.performClick()
@@ -152,15 +152,15 @@ class PreviewTest {
         for (motion in listOf(Motion.SMOOTH, Motion.NORMAL, Motion.OFF)) for (mode in Mode.values()) {
             val a = app(0, motion)
             a.play(mode)
-            wait(700)
+            pass(700)
             val frames = playHand(a, if (motion == Motion.SMOOTH) listOf(2, 14, 40) else emptyList())
-            wait(900)
+            pass(900)
             val game = a.game!!
             if (motion == Motion.SMOOTH) sheet(frames + shot(a.content()), "volo_${mode.name}")
             // la mano successiva deve partire
             val next = all(game).filterIsInstance<PillButton>().first { it.contentDescription != "Menu" }
             next.performClick()
-            wait(5000)
+            pass(5000)
             assertEquals(Overlay.NONE, game.overlay)
             assertTrue("$mode senza carte dopo la nuova mano", game.table.game.hands[0].isNotEmpty())
             game.stop()
@@ -172,11 +172,11 @@ class PreviewTest {
     fun interruzioni() {
         val a = app(0, Motion.NORMAL)
         a.play(Mode.SCOPONE)
-        wait(100) // distribuzione in corso
+        pass(100) // distribuzione in corso
         val game = a.game!!
         game.hostPause()
         val before = game.table.game.hands.sumOf { it.size }
-        repeat(30) { wait(200); Thread.sleep(2) }
+        repeat(30) { pass(200); Thread.sleep(2) }
         assertEquals("in pausa non si gioca", before, game.table.game.hands.sumOf { it.size })
         game.back() // non è in pausa dal menu: il tasto indietro apre la pausa
         assertEquals(Overlay.PAUSE, game.overlay)
@@ -186,7 +186,7 @@ class PreviewTest {
         game.table.layout(0, 0, game.table.width, game.table.height - 300) // lo spazio cambia a metà
         playHand(a, emptyList())
         a.onBackPressed()
-        wait(600)
+        pass(600)
         assertEquals(MainActivity.Screen.MENU, a.screen)
     }
 }
