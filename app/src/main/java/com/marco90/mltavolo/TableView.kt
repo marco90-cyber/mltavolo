@@ -680,7 +680,7 @@ class TableView(
             text(cv, name(player), x, y + rad + w * 0.035f, w * 0.029f, room = w * 0.16f)
             text(cv, score(player), x, y + rad + w * 0.073f, w * 0.036f, Palette.GOLD)
         } else {
-            plate(cv, x, y - w * 0.047f, x + w * 0.24f, y + w * 0.047f, w * 0.047f, on)
+            plate(cv, x, y - w * 0.047f, x + w * 0.26f, y + w * 0.047f, w * 0.047f, on)
             text(cv, name(player), x + rad + w * 0.022f, y - w * 0.006f, w * 0.031f, align = Paint.Align.LEFT, room = w * 0.155f)
             text(cv, score(player), x + rad + w * 0.022f, y + w * 0.036f, w * 0.038f, Palette.GOLD, Paint.Align.LEFT)
         }
@@ -703,7 +703,7 @@ class TableView(
         if (on && player != 0 && pending == null) {
             p.style = Paint.Style.FILL; p.color = Palette.CREAM
             val dy = if (s == 2) y - rad - w * 0.006f else y - rad - w * 0.03f
-            val dx = if (s == 2) x + w * 0.28f else x
+            val dx = if (s == 2) x + w * 0.305f else x
             for (i in -1..1) {
                 val jump = if (motion.on) maxOf(0.0, sin(now / 160.0 - i * 1.1)).toFloat() else 0f
                 cv.drawCircle(dx + i * w * 0.028f, (if (s == 2) y else dy) - jump * w * 0.016f, w * 0.009f, p)

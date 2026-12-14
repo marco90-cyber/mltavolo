@@ -182,9 +182,9 @@ class MainActivity : Activity() {
                 cell(BoxButton(context, art, false, "Mazzi").apply { setOnClickListener { decksTab = 0; open(Screen.DECKS, 1) } }, s(108), s(7))
                 cell(BoxButton(context, art, true, "Dorsi").apply { setOnClickListener { decksTab = 1; open(Screen.DECKS, 1) } }, s(108), s(7))
             }, -2, s(6))
-            line(PillButton(context, Icon.STATS, "Statistiche", row = true).apply { setOnClickListener { open(Screen.STATS, 1) } }, s(46), s(12), s(-6))
-            line(PillButton(context, Icon.GEAR, "Impostazioni", row = true).apply { setOnClickListener { open(Screen.SETTINGS, 1) } }, s(46), s(2), s(-6))
-            line(PillButton(context, Icon.INFO, "Info", row = true).apply { setOnClickListener { open(Screen.INFO, 1) } }, s(46), s(2), s(-6))
+            line(PillButton(context, Icon.STATS, "Statistiche", row = true).apply { setOnClickListener { open(Screen.STATS, 1) } }, s(46), s(12))
+            line(PillButton(context, Icon.GEAR, "Impostazioni", row = true).apply { setOnClickListener { open(Screen.SETTINGS, 1) } }, s(46), s(4))
+            line(PillButton(context, Icon.INFO, "Info", row = true).apply { setOnClickListener { open(Screen.INFO, 1) } }, s(46), s(4))
         }
         val frame = FrameLayout(this)
         frame.addView(page(content), FrameLayout.LayoutParams(-1, -1))

@@ -119,9 +119,9 @@ class BoxButton(context: Context, private val art: CardArt, private val backs: B
         val w = width.toFloat()
         val h = height.toFloat()
         box.draw(cv, w, h, h * 0.16f, isPressed)
-        val ch = h * 0.62f
+        val ch = h * 0.55f
         val cw = ch / 1.65f
-        r.set(w / 2 - cw / 2, h * 0.07f, w / 2 + cw / 2, h * 0.07f + ch)
+        r.set(w / 2 - cw / 2, h * 0.09f, w / 2 + cw / 2, h * 0.09f + ch)
         if (backs) cards?.draw(cv, 40, r)
         else for ((i, card) in intArrayOf(38, 39, 16).withIndex()) {
             cv.save()
@@ -130,7 +130,7 @@ class BoxButton(context: Context, private val art: CardArt, private val backs: B
             cv.restore()
         }
         p.typeface = MEDIUM_BOLD; p.textAlign = Paint.Align.CENTER; p.color = Palette.CREAM; p.textSize = h * 0.155f
-        cv.drawText(title, w / 2, h * 0.86f, p)
+        cv.drawText(title, w / 2, h * 0.88f, p)
     }
 }
 
