@@ -5,7 +5,6 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -62,8 +61,7 @@ class MainActivity : Activity() {
     /** Con le animazioni fluide si chiede allo schermo la frequenza più alta. */
     private fun applyRefreshRate() {
         @Suppress("DEPRECATION")
-        val display = if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay
-        display ?: return
+        val display = windowManager.defaultDisplay ?: return
         val now = display.mode
         val best = display.supportedModes
             .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
@@ -184,9 +182,9 @@ class MainActivity : Activity() {
                 cell(BoxButton(context, art, false, "Mazzi").apply { setOnClickListener { decksTab = 0; open(Screen.DECKS, 1) } }, s(108), s(7))
                 cell(BoxButton(context, art, true, "Dorsi").apply { setOnClickListener { decksTab = 1; open(Screen.DECKS, 1) } }, s(108), s(7))
             }, -2, s(6))
-            line(PillButton(context, Icon.STATS, "Statistiche").apply { setOnClickListener { open(Screen.STATS, 1) } }, s(46), s(12), s(-6))
-            line(PillButton(context, Icon.GEAR, "Impostazioni").apply { setOnClickListener { open(Screen.SETTINGS, 1) } }, s(46), s(2), s(-6))
-            line(PillButton(context, Icon.INFO, "Info").apply { setOnClickListener { open(Screen.INFO, 1) } }, s(46), s(2), s(-6))
+            line(PillButton(context, Icon.STATS, "Statistiche", row = true).apply { setOnClickListener { open(Screen.STATS, 1) } }, s(46), s(12), s(-6))
+            line(PillButton(context, Icon.GEAR, "Impostazioni", row = true).apply { setOnClickListener { open(Screen.SETTINGS, 1) } }, s(46), s(2), s(-6))
+            line(PillButton(context, Icon.INFO, "Info", row = true).apply { setOnClickListener { open(Screen.INFO, 1) } }, s(46), s(2), s(-6))
         }
         val frame = FrameLayout(this)
         frame.addView(page(content), FrameLayout.LayoutParams(-1, -1))

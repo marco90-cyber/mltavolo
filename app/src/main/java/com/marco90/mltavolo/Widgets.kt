@@ -81,7 +81,9 @@ class PillButton(
     private val icon: Icon?,
     private val title: String,
     private val chevron: Boolean = true,
-    private val primary: Boolean = false
+    private val primary: Boolean = false,
+    /** Voce di elenco: icona e scritta allineate a sinistra. */
+    private val row: Boolean = false
 ) : TapView(context) {
     private val box = GoldBox()
     private val icons = Icons()
@@ -97,12 +99,12 @@ class PillButton(
         if (icon != null) icons.draw(cv, icon, h * 0.75f, cy, h * 0.48f, Palette.GOLD)
         if (chevron) icons.draw(cv, Icon.NEXT, w - h * 0.6f, cy, h * 0.42f, Palette.GOLD)
         p.color = Palette.CREAM
-        p.textSize = h * 0.36f
-        p.textAlign = Paint.Align.CENTER
-        val room = w - (if (icon != null) h * 2.1f else h * 0.6f)
+        p.textSize = h * if (row) 0.38f else 0.4f
+        p.textAlign = if (row) Paint.Align.LEFT else Paint.Align.CENTER
+        val room = if (row) w - h * 2.5f else w - (if (icon != null) h * 2.1f else h * 0.6f)
         val wide = p.measureText(title)
         if (wide > room) p.textSize *= room / wide
-        cv.drawText(title, w / 2, cy + p.textSize * 0.35f, p)
+        cv.drawText(title, if (row) h * 1.45f else w / 2, cy + p.textSize * 0.35f, p)
     }
 }
 

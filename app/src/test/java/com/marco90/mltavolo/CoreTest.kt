@@ -50,4 +50,18 @@ class CoreTest {
         }
     }
 
+
+    /** A 4, finito il mazzo, si vedono le carte del compagno (e il computer non sbircia le altre). */
+    @Test
+    fun compagnoVisibileAMazzoFinito() {
+        val r = kotlin.random.Random(1)
+        val g = Briscola(Mode.BRISCOLA4).also { it.deal(0, r) }
+        org.junit.Assert.assertFalse(g.sees(0, 2))
+        while (g.deck.isNotEmpty()) g.play(g.legal().first())
+        org.junit.Assert.assertTrue(g.sees(0, 2))
+        org.junit.Assert.assertFalse(g.sees(0, 1))
+        val d = g.determinize(g.turn, r)
+        org.junit.Assert.assertEquals(g.hands[(g.turn + 2) % 4], d.hands[(g.turn + 2) % 4])
+        org.junit.Assert.assertFalse(Briscola(Mode.BRISCOLA2).also { it.deal(0, r) }.sees(0, 1))
+    }
 }

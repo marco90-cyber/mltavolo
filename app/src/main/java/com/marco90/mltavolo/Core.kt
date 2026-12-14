@@ -38,6 +38,8 @@ abstract class Game(val mode: Mode) {
     abstract fun greedy(r: Random): Move
     /** Carta che tutti conoscono anche se non è ancora uscita (la briscola scoperta). */
     open val openCard: Int get() = -1
+    /** Il giocatore [viewer] può vedere la mano di [player]? */
+    open fun sees(viewer: Int, player: Int) = viewer == player
 
     protected fun copyInto(g: Game) {
         hands.forEachIndexed { i, h -> g.hands[i].clear(); g.hands[i].addAll(h) }
@@ -52,11 +54,11 @@ abstract class Game(val mode: Mode) {
         val g = copy()
         val fixed = openCard
         val hidden = mutableListOf<Int>()
-        for (p in 0 until mode.players) if (p != viewer) hidden += g.hands[p].filter { it != fixed }
+        for (p in 0 until mode.players) if (!sees(viewer, p)) hidden += g.hands[p].filter { it != fixed }
         hidden += g.deck.filter { it != fixed }
         hidden.shuffle(r)
         var i = 0
-        for (p in 0 until mode.players) if (p != viewer) {
+        for (p in 0 until mode.players) if (!sees(viewer, p)) {
             val h = g.hands[p]
             for (k in h.indices) if (h[k] != fixed) h[k] = hidden[i++]
         }
@@ -76,6 +78,9 @@ class Briscola(mode: Mode) : Game(mode) {
     val points = IntArray(2)
     var lastWinner = -1
     override val openCard get() = trumpCard
+    /** A 4, finito il mazzo, i compagni si mostrano le carte. */
+    override fun sees(viewer: Int, player: Int) =
+        viewer == player || (mode.players == 4 && deck.isEmpty() && viewer % 2 == player % 2)
 
     fun deal(first: Int, r: Random) {
         deck = (0 until 40).shuffled(r).toMutableList()

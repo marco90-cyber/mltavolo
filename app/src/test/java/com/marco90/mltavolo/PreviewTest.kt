@@ -167,6 +167,28 @@ class PreviewTest {
         }
     }
 
+    @Test
+    fun compagno() {
+        val a = app(0, Motion.OFF)
+        a.play(Mode.BRISCOLA4)
+        pass(700)
+        val t = a.game!!.table
+        var steps = 0
+        while (!(t.game.deck.isEmpty() && t.game.turn == 0)) {
+            pass(120)
+            Thread.sleep(3)
+            for (x in 60 until t.width step 90) {
+                val e = MotionEvent.obtain(0, 0, MotionEvent.ACTION_UP, x.toFloat(), t.height * 0.94f, 0)
+                t.dispatchTouchEvent(e)
+                e.recycle()
+            }
+            assertTrue("bloccata", ++steps < 4000)
+        }
+        pass(900)
+        sheet(listOf(shot(a.content())), "compagno")
+        a.game!!.stop()
+    }
+
     /** In pausa la partita si ferma, poi riprende; un cambio di dimensioni non la rompe. */
     @Test
     fun interruzioni() {

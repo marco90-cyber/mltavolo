@@ -402,13 +402,18 @@ class TableView(
             } else {
                 val s = seat(p)
                 val off = i - (hand.size - 1) / 2f
-                val to = if (s == 2) {
+                // a mazzo finito le carte del compagno si scoprono, più grandi per leggerle
+                val open = g.sees(0, p)
+                val to = if (s == 2 && open) {
+                    val ow = w * 0.14f
+                    Place(w / 2 + off * ow * 1.08f, h * 0.145f + ow * 0.825f, ow)
+                } else if (s == 2) {
                     Place(w / 2 + off * smallW * 0.4f, h * 0.145f + smallW * 0.825f - off * off * smallW * 0.012f, smallW, -off * 4f)
                 } else {
                     val x = if (s == 1) w - smallW * 0.5f else smallW * 0.5f
                     Place(x, h * 0.30f + i * smallW * 0.27f + smallW * 0.825f, smallW, if (s == 1) -90f + off * 3f else 90f - off * 3f)
                 }
-                send(c, to, false, Zone.HAND, 20 + i, delay)
+                send(c, to, open, Zone.HAND, 20 + i, delay)
             }
         }
 
