@@ -1,13 +1,11 @@
 package com.marco90.mltavolo
 
-import android.app.Activity
-import android.app.AlertDialog
 import android.graphics.Bitmap
 import android.os.Looper
 import android.view.MotionEvent
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.shadows.ShadowDialog
 import java.time.Duration
 import android.graphics.Canvas
 import android.graphics.RectF
@@ -48,76 +46,147 @@ class PreviewTest {
         save(sheet, "mazzi")
     }
 
+    private val main get() = shadowOf(Looper.getMainLooper())
+    private fun wait(ms: Long) = main.idleFor(Duration.ofMillis(ms))
+
+    private fun prefs() = RuntimeEnvironment.getApplication().getSharedPreferences("mltavolo", 0)
+
+    private fun app(theme: Int = 0, motion: Motion = Motion.OFF): MainActivity {
+        prefs().edit().putInt("theme", theme).putInt("motion", motion.ordinal).commit()
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        wait(100)
+        return activity
+    }
+
+    private fun all(v: View): List<View> =
+        listOf(v) + if (v is ViewGroup) (0 until v.childCount).flatMap { all(v.getChildAt(it)) } else emptyList()
+
+    private fun MainActivity.content() = findViewById<ViewGroup>(android.R.id.content)
+
+    private fun MainActivity.tap(description: String) {
+        val v = all(content()).last { it.contentDescription?.toString() == description }
+        v.performClick()
+        wait(600)
+    }
+
+    private fun shot(v: View): Bitmap {
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(b))
+        return b
+    }
+
+    private fun sheet(shots: List<Bitmap>, name: String) {
+        val b = Bitmap.createBitmap(shots.sumOf { it.width / 2 }, shots.maxOf { it.height / 2 }, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(b)
+        var x = 0
+        for (s in shots) {
+            cv.drawBitmap(s, null, RectF(x.toFloat(), 0f, (x + s.width / 2).toFloat(), (s.height / 2).toFloat()), null)
+            x += s.width / 2
+        }
+        save(b, name)
+    }
+
+    /** Tutte le schermate dei menu, nei due temi. */
+    @Test
+    fun schermate() {
+        for ((theme, suffix) in listOf(0 to "scuro", 1 to "chiaro")) {
+            val a = app(theme)
+            val shots = mutableListOf(shot(a.content()))
+            a.tap("Briscola")
+            shots += shot(a.content())
+            a.onBackPressed(); wait(300)
+            a.tap("Mazzi"); shots += shot(a.content())
+            a.onBackPressed(); wait(300)
+            a.tap("Dorsi"); shots += shot(a.content())
+            a.onBackPressed(); wait(300)
+            a.tap("Statistiche"); shots += shot(a.content())
+            a.onBackPressed(); wait(300)
+            a.tap("Impostazioni"); shots += shot(a.content())
+            a.onBackPressed(); wait(300)
+            a.tap("Info"); shots += shot(a.content())
+            sheet(shots, "menu_$suffix")
+        }
+    }
+
     @Test
     fun tavoli() {
-        val context = RuntimeEnvironment.getApplication()
-        val w = 1080
-        val h = 2200
-        val sheet = Bitmap.createBitmap(w * 4, h, Bitmap.Config.ARGB_8888)
-        val cv = Canvas(sheet)
-        Mode.values().forEachIndexed { i, mode ->
-            val art = CardArt(context)
-            art.deck = i
-            val t = TableView(context, mode, Ai.EASY, art, {}, {})
-            t.animations = false
-            t.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
-            t.layout(0, 0, w, h)
-            cv.save()
-            cv.translate((i * w).toFloat(), 0f)
-            t.draw(cv)
-            cv.restore()
-            t.stop()
+        for ((theme, suffix) in listOf(0 to "scuro", 1 to "chiaro")) {
+            val shots = Mode.values().mapIndexed { i, mode ->
+                prefs().edit().putInt("deck", i).putInt("back", i).commit()
+                val a = app(theme)
+                a.play(mode)
+                wait(4000)
+                shot(a.content()).also { a.game!!.stop() }
+            }
+            sheet(shots, "tavoli_$suffix")
         }
-        save(sheet, "tavoli")
     }
 
-    /** Gioca da solo con le animazioni accese: ogni modalità deve arrivare a fine mano. */
+    /** Tocca le carte della mano finché la mano finisce; restituisce i fotogrammi presi per strada. */
+    private fun playHand(a: MainActivity, keep: List<Int>): List<Bitmap> {
+        val game = a.game!!
+        val t = game.table
+        val frames = mutableListOf<Bitmap>()
+        val frame = Bitmap.createBitmap(t.width, t.height, Bitmap.Config.ARGB_8888)
+        var steps = 0
+        while (game.overlay != Overlay.END) {
+            wait(120)
+            Thread.sleep(3)
+            if (game.overlay == Overlay.CHOOSE) {
+                all(game).first { it is android.widget.LinearLayout && it.isClickable && it.contentDescription != null }.performClick()
+            } else for (y in listOf(0.96f, 0.92f, 0.88f, 0.84f, 0.80f, 0.76f)) for (x in 60 until t.width step 90) {
+                val e = MotionEvent.obtain(0, 0, MotionEvent.ACTION_UP, x.toFloat(), t.height * y, 0)
+                t.dispatchTouchEvent(e)
+                e.recycle()
+            }
+            if (steps % 7 == 0) t.draw(Canvas(frame))
+            if (steps in keep) frames += shot(a.content())
+            assertTrue("bloccata", ++steps < 4000)
+        }
+        return frames
+    }
+
+    /** Gioca da solo: ogni modalità, con e senza animazioni, deve arrivare a fine mano. */
     @Test
     fun partite() {
-        val context = RuntimeEnvironment.getApplication()
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        for (mode in Mode.values()) {
-            ShadowDialog.reset()
-            val t = TableView(context, mode, Ai.EASY, CardArt(context), {}, {})
-            activity.setContentView(t) // senza finestra i postDelayed non partono
-            shadowOf(Looper.getMainLooper()).idle()
-            val w = t.width
-            val h = t.height
-            assertTrue("vista senza dimensioni", w > 0 && h > 0)
-            val frame = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            var steps = 0
-            while (ShadowDialog.getLatestDialog()?.let { it is AlertDialog && it.isShowing && title(it) != "Cosa prendi?" } != true) {
-                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(120))
-                Thread.sleep(3)
-                val open = ShadowDialog.getLatestDialog() as? AlertDialog
-                if (open != null && open.isShowing && title(open) == "Cosa prendi?") {
-                    shadowOf(open).clickOnItem(0)
-                } else for (y in listOf(h * 0.93f, h * 0.78f)) for (x in 40 until w step 90) {
-                    val e = MotionEvent.obtain(0, 0, MotionEvent.ACTION_UP, x.toFloat(), y, 0)
-                    t.dispatchTouchEvent(e)
-                    e.recycle()
-                }
-                if (steps % 7 == 0) t.draw(Canvas(frame))
-                if (steps == 4) save(frame, "volo_${mode.name}")
-                assertTrue("$mode bloccata", ++steps < 4000)
-            }
-            t.stop()
+        for (motion in listOf(Motion.SMOOTH, Motion.NORMAL, Motion.OFF)) for (mode in Mode.values()) {
+            val a = app(0, motion)
+            a.play(mode)
+            wait(700)
+            val frames = playHand(a, if (motion == Motion.SMOOTH) listOf(2, 14, 40) else emptyList())
+            wait(900)
+            val game = a.game!!
+            if (motion == Motion.SMOOTH) sheet(frames + shot(a.content()), "volo_${mode.name}")
+            // la mano successiva deve partire
+            val next = all(game).filterIsInstance<PillButton>().first { it.contentDescription != "Menu" }
+            next.performClick()
+            wait(5000)
+            assertEquals(Overlay.NONE, game.overlay)
+            assertTrue("$mode senza carte dopo la nuova mano", game.table.game.hands[0].isNotEmpty())
+            game.stop()
         }
     }
 
-    private fun title(d: AlertDialog) = shadowOf(d).title?.toString()
-
+    /** In pausa la partita si ferma, poi riprende; un cambio di dimensioni non la rompe. */
     @Test
-    fun menu() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        shadowOf(Looper.getMainLooper()).idle()
-        val page = (activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup).getChildAt(0)
-        page.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        page.layout(0, 0, page.measuredWidth, page.measuredHeight)
-        val b = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
-        val cv = Canvas(b)
-        cv.drawColor(0xFF0B3D22.toInt())
-        page.draw(cv)
-        save(b, "menu")
+    fun interruzioni() {
+        val a = app(0, Motion.NORMAL)
+        a.play(Mode.SCOPONE)
+        wait(100) // distribuzione in corso
+        val game = a.game!!
+        game.hostPause()
+        val before = game.table.game.hands.sumOf { it.size }
+        repeat(30) { wait(200); Thread.sleep(2) }
+        assertEquals("in pausa non si gioca", before, game.table.game.hands.sumOf { it.size })
+        game.back() // non è in pausa dal menu: il tasto indietro apre la pausa
+        assertEquals(Overlay.PAUSE, game.overlay)
+        sheet(listOf(shot(a.content())), "pausa")
+        game.back()
+        game.hostResume()
+        game.table.layout(0, 0, game.table.width, game.table.height - 300) // lo spazio cambia a metà
+        playHand(a, emptyList())
+        a.onBackPressed()
+        wait(600)
+        assertEquals(MainActivity.Screen.MENU, a.screen)
     }
 }

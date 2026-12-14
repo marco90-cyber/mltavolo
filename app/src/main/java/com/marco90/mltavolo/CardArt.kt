@@ -4,7 +4,7 @@ import android.content.Context
 import android.graphics.*
 
 val DECKS = listOf("Napoletane", "Piacentine", "Siciliane", "Trevigiane")
-val BACKS = listOf("Rosso", "Blu", "Verde", "Nero")
+val BACKS = listOf("Rosso", "Blu", "Verde", "Nero", "Rombi")
 
 /**
  * Carte disegnate dall'app. Se in assets/mazzi/<mazzo>/<seme>_<valore>.png c'è
@@ -37,23 +37,73 @@ class CardArt(private val context: Context) {
     }
 
     fun drawBack(cv: Canvas, r: RectF) {
-        val color = intArrayOf(0xFF9E1B1B.toInt(), 0xFF173F7A.toInt(), 0xFF14603A.toInt(), 0xFF202024.toInt())[back]
-        base(cv, r, 0xFFF5F0E0.toInt())
-        val m = r.width() * 0.07f
+        base(cv, r, 0xFFF7F2E4.toInt())
+        val w = r.width()
+        val m = w * 0.065f
         val inner = RectF(r.left + m, r.top + m, r.right - m, r.bottom - m)
+        if (back == 4) { diamonds(cv, inner, w); return }
+        val color = intArrayOf(0xFFA51D24.toInt(), 0xFF1B4C9A.toInt(), 0xFF17673A.toInt(), 0xFF17171C.toInt())[back]
+        val ink = if (back == 3) 0xFFE3BC62.toInt() else 0xFFF4EEDD.toInt()
         cv.drawRoundRect(inner, m, m, fill(color))
+        val g = w * 0.045f
+        cv.drawRoundRect(inner.left + g, inner.top + g, inner.right - g, inner.bottom - g, g, g, line(ink, w * 0.016f))
+        val cx = r.centerX()
+        val cy = r.centerY()
+        // fiore centrale
+        for (i in 0 until 8) {
+            cv.save()
+            cv.rotate(i * 45f, cx, cy)
+            val long = if (i % 2 == 0) w * 0.32f else w * 0.22f
+            if (back == 2 && i % 2 == 0) { // quadrifoglio
+                cv.drawCircle(cx - w * 0.055f, cy - w * 0.17f, w * 0.07f, fill(ink))
+                cv.drawCircle(cx + w * 0.055f, cy - w * 0.17f, w * 0.07f, fill(ink))
+                cv.drawLine(cx, cy, cx, cy - w * 0.16f, line(ink, w * 0.05f))
+            } else cv.drawOval(cx - w * 0.045f, cy - long, cx + w * 0.045f, cy - w * 0.07f, line(ink, w * 0.018f))
+            cv.drawCircle(cx, cy - long - w * 0.045f, w * 0.018f, fill(ink))
+            cv.restore()
+        }
+        cv.drawCircle(cx, cy, w * 0.055f, fill(ink))
+        cv.drawCircle(cx, cy, w * 0.026f, fill(color))
+        // fregi in alto, in basso e agli angoli
+        for (turn in 0..1) {
+            cv.save()
+            if (turn == 1) cv.rotate(180f, cx, cy)
+            val top = inner.top + w * 0.14f
+            for (side in intArrayOf(-1, 1)) {
+                line(ink, w * 0.018f)
+                cv.drawArc(cx + side * w * 0.14f - w * 0.14f, top, cx + side * w * 0.14f + w * 0.14f, top + w * 0.24f, 200f, 140f, false, p)
+                cv.drawCircle(cx + side * w * 0.27f, inner.top + w * 0.13f, w * 0.055f, line(ink, w * 0.016f))
+                cv.drawCircle(cx + side * w * 0.27f, inner.top + w * 0.13f, w * 0.018f, fill(ink))
+                for (k in 0..2) cv.drawCircle(cx + side * w * 0.33f, top + w * (0.14f + k * 0.085f), w * 0.016f, fill(ink))
+            }
+            cv.drawOval(cx - w * 0.035f, inner.top + w * 0.09f, cx + w * 0.035f, top + w * 0.11f, fill(ink))
+            cv.restore()
+        }
+    }
+
+    private fun diamonds(cv: Canvas, inner: RectF, w: Float) {
         cv.save()
         cv.clipRect(inner)
-        line(0x55FFFFFF, r.width() * 0.012f)
-        var x = inner.left - inner.height()
-        while (x < inner.right) {
-            cv.drawLine(x, inner.top, x + inner.height(), inner.bottom, p)
-            cv.drawLine(x + inner.height(), inner.top, x, inner.bottom, p)
-            x += r.width() * 0.18f
+        cv.drawRect(inner, fill(0xFFF7F2E4.toInt()))
+        val dx = w * 0.16f
+        val dy = w * 0.22f
+        val path = Path()
+        var row = 0
+        var y = inner.top
+        fill(0xFFB3202A.toInt())
+        while (y < inner.bottom + dy) {
+            var x = inner.left + if (row % 2 == 0) 0f else dx / 2
+            while (x < inner.right + dx) {
+                path.reset()
+                path.moveTo(x, y - dy * 0.46f); path.lineTo(x + dx * 0.46f, y); path.lineTo(x, y + dy * 0.46f); path.lineTo(x - dx * 0.46f, y); path.close()
+                cv.drawPath(path, p)
+                x += dx
+            }
+            y += dy / 2
+            row++
         }
         cv.restore()
-        cv.drawCircle(r.centerX(), r.centerY(), r.width() * 0.17f, fill(0xFFE8B93C.toInt()))
-        cv.drawCircle(r.centerX(), r.centerY(), r.width() * 0.10f, fill(color))
+        cv.drawRect(inner, line(0xFFB3202A.toInt(), w * 0.02f))
     }
 
     fun draw(cv: Canvas, c: Int, r: RectF) {
@@ -265,5 +315,38 @@ class CardArt(private val context: Context) {
                 cv.drawRect(x - u * .17f, y + u * .5f, x + u * .17f, y + u * .66f, fill(0xFFE8B93C.toInt()))
             }
         }
+    }
+}
+
+/**
+ * Le carte già disegnate come immagini della grandezza giusta: durante le animazioni
+ * si copiano soltanto. [prepare] può girare fuori dal thread principale.
+ */
+class FaceCache(context: Context, deck: Int, back: Int, private val width: Int) {
+    private val art = CardArt(context).also { it.deck = deck; it.back = back }
+    private val done = java.util.concurrent.atomic.AtomicReferenceArray<Bitmap>(41)
+    private val height = (width * 1.65f).toInt()
+    /** Margine per l'ombra, in frazione della larghezza. */
+    private val pad = 6
+
+    private fun render(i: Int): Bitmap = synchronized(art) {
+        done.get(i) ?: Bitmap.createBitmap(width + pad * 2, height + pad * 2, Bitmap.Config.ARGB_8888).also {
+            val r = RectF(pad.toFloat(), pad.toFloat(), (pad + width).toFloat(), (pad + height).toFloat())
+            if (i == 40) art.drawBack(Canvas(it), r) else art.draw(Canvas(it), i, r)
+            done.set(i, it)
+        }
+    }
+
+    fun prepare() { for (i in 0..40) render(i) }
+
+    private val dst = RectF()
+    private val smooth = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+
+    /** Disegna la carta [card] (40 = dorso) in modo che il suo rettangolo sia [r]. */
+    fun draw(cv: Canvas, card: Int, r: RectF) {
+        val bmp = done.get(card) ?: render(card)
+        val k = r.width() / width
+        dst.set(r.left - pad * k, r.top - pad * k, r.right + pad * k, r.bottom + pad * k)
+        cv.drawBitmap(bmp, null, dst, smooth)
     }
 }
